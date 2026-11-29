@@ -1,5 +1,7 @@
 """Compare one settled V12 trial with the archived V5, V10 and predecessor V11 results."""
+import argparse
 import json
+import time
 import math
 from pathlib import Path
 
@@ -66,7 +68,32 @@ def summarize(payload):
                 cost=report["costs"],datasets=datasets)
 
 
+def wait_for_results(interval):
+    from platform_trial import client, request
+    while not (PLATFORM/"quota-after.json").exists():
+        path=PLATFORM/"run-status.json"
+        if path.exists():
+            status=read(path).get("status")
+            if status in ("failed","quarantined","cancelled","canceled"):
+                raise RuntimeError("The trial ended before a settled comparison was available")
+        time.sleep(interval)
+    preceding=PLATFORM/"predecessor-report.json"
+    if not preceding.exists() or not (read(preceding).get("report")or{}).get("usage_settled"):
+        session=client()
+        run_id=read(PLATFORM/"predecessor-finished.json")["run_id"]
+        payload=request(session,"GET","/runs/"+run_id+"/report")
+        preceding.write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
+
+
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--wait",action="store_true")
+    parser.add_argument("--interval",type=int,default=45)
+    args=parser.parse_args()
+    if args.interval<20:
+        parser.error("Use an interval of at least 20 seconds")
+    if args.wait:
+        wait_for_results(args.interval)
     reports=load_reports()
     summary={v:summarize(reports[v])for v in VERSIONS}
     if any(summary[v]["mode"]!=("formal"if v=="v5"else"trial")for v in VERSIONS):
