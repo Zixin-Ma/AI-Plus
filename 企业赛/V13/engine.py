@@ -441,8 +441,9 @@ def predict_neural(model, head, x, correction_limit=None, base=None):
     return np.maximum(0, base + correction)
 
 
-def _predict_prior(model, head, x):
-    base = model.predict(x).reshape(-1)
+def _predict_prior(model, head, x, base=None):
+    if base is None:
+        base = model.predict(x).reshape(-1)
     p = predict_neural(model, head, x, correction_limit=65., base=base)
     if "health_amp" not in head:
         return p
@@ -463,8 +464,9 @@ def _predict_prior(model, head, x):
     return np.maximum(0., p-(1.-fraction)*np.maximum(0., p-base))
 
 
-def _ordinal_hidden(model, head, x):
-    base = model.predict(x).reshape(-1)
+def _ordinal_hidden(model, head, x, base=None):
+    if base is None:
+        base = model.predict(x).reshape(-1)
     group = _regimes(x, head["centers"])
     z = np.clip((x[:,:-3]-head["means"][group])*head["inv_scale"][group], -6., 6.)
     value = z@head["w_sensor"]
@@ -482,9 +484,10 @@ def _ordinal_basis(head, prior, group, hidden):
 
 
 def _predict_core(model, head, x):
-    prior = _predict_prior(model, head, x)
+    base = model.predict(x).reshape(-1)
+    prior = _predict_prior(model, head, x, base=base)
     if "ord_coef" in head:
-        group, hidden = _ordinal_hidden(model, head, x)
+        group, hidden = _ordinal_hidden(model, head, x, base=base)
         delta = _ordinal_basis(head, prior, group, hidden)@head["ord_coef"]
         prior = np.maximum(0., prior+np.clip(delta, -10., 10.))
     return prior
@@ -501,6 +504,48 @@ def predict(model, head, x):
         ref = np.maximum(0., raw*model.meta["target_scale"] + model.meta["target_mean"])
         prior = ref + float(head["anchor_mix"])*(prior-ref)
     return prior
+
+
+class CandidatePredictionCache:
+    """Reuse exact predictions within one immutable-model candidate evaluation loop.
+
+    Heads, model parameters, and input arrays must remain unchanged while this
+    instance is in use. Create a new instance for the next training round.
+    Identity keys conservatively miss copied arrays; strong references prevent
+    accidental hits when Python would otherwise reuse an object id.
+    """
+    def __init__(self,model):
+        self.model=model
+        self.cores,self.anchors={},{}
+        self.keepalive=[]
+        self.core_calls=self.anchor_calls=0
+
+    def predict(self,head,x):
+        self.keepalive.append((x,dict(head)))
+        core_key=(id(x),tuple(sorted((name,id(value))for name,value in head.items()
+                                    if not name.startswith("anchor_"))))
+        if core_key not in self.cores:
+            prior=_predict_core(self.model,head,x)
+            self.core_calls+=1
+            if "risk_knots" in head:
+                prior=np.maximum(0.,prior+np.interp(prior,head["risk_knots"],head["risk_offsets"]))
+            prior.flags.writeable=False
+            self.cores[core_key]=prior
+        prior=self.cores[core_key]
+        if "anchor_mix" not in head:
+            return prior
+        names=("anchor_w1","anchor_b1","anchor_w2","anchor_b2")
+        anchor_key=(id(x),tuple(id(head[name])for name in names))
+        if anchor_key not in self.anchors:
+            z=np.clip((x-self.model.mean)/self.model.scale,-10.,10.)
+            hidden=np.tanh(z@head["anchor_w1"]+head["anchor_b1"])
+            raw=(hidden@head["anchor_w2"]+head["anchor_b2"]).reshape(-1)
+            ref=np.maximum(0.,raw*self.model.meta["target_scale"]+self.model.meta["target_mean"])
+            ref.flags.writeable=False
+            self.anchors[anchor_key]=ref
+            self.anchor_calls+=1
+        ref=self.anchors[anchor_key]
+        return ref+float(head["anchor_mix"])*(prior-ref)
 
 
 def calibration_rows(y):

@@ -1,0 +1,18 @@
+{
+  "selected": "v12-prediction-policy-with-exact-computation-reuse",
+  "version": "enterprise-v13",
+  "platform_evaluations_authorized": false,
+  "mentor_shares": [],
+  "A": "Keep V12 gas/prototype and eligibility/reviewer unchanged.",
+  "B": "Keep V12 conditional prediction/selection; exact batch computation reuse only.",
+  "C": "Keep V12 fitting/candidates, tight NASA guard, quarter retry and paired risk. Factor repeated backbone/core/anchor computations only; disable mentor proposals.",
+  "reasons": [
+    "Gas date/domain regularizers did not preserve forward-window floors; bounded weak-class rescue had no deployment effect.",
+    "Bearing cold-start half step improved some main floors but damaged recovery/retention and fixed-strength/FEMTO controls.",
+    "Engine readout and unconditional bounded mixtures failed joint tail-risk and stage-floor checks.",
+    "Stricter NASA gates failed joint independent audits; context-locked mixtures also failed known engine606 and transfer.",
+    "Do not trade measured tail deterioration or fragile stage gains for more adopted rounds. Preserve V12 predictions while reducing exact repeated computation."
+  ],
+  "confirmation_policy": "Freeze source and public input hashes before new701-708. Compare V13/V12 exact selections, stage metrics and terminal NASA, plus V5/V11 references; do not tune after confirmation. Same-source public resplits are not independent datasets.",
+  "limitations": "No reliable improvement of minimum-stage gains or hidden metrics has been demonstrated. Resource improvement is local measured computation only; official resource rank needs settled usage and peers."
+}

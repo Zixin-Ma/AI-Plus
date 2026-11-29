@@ -30,7 +30,8 @@ MODES = {
     "released-half": "初始发布·半强度",
 }
 STUDIES = ("气体实验.md", "轴承实验.md", "发动机实验.md",
-           "固定父专家混合实验.md", "文献与设计依据.md", "计算复用实验.md")
+           "固定父专家混合实验.md", "文献与设计依据.md", "计算复用实验.md",
+           "导师风险门控实验.md", "精确计算优化.md")
 STANDARD = ("protocol.json", "audit.json", "freeze.json", "paired-summary.json",
             "objective-audit.json", "artifact-audit.json")
 LINK = re.compile(r"\[([^\]]+)\]\((https://[^)]+)\)")
@@ -121,6 +122,33 @@ def sections(scores, proof, part):
     n = len({row["seed"] for row in scores["streams"] if row["part"] == part})
     sample = "冻结确认" if part == "confirm" else "开发"
     order = "每格依次 V5 / V11 / V12 / V13。"
+    equality=read(WORK/"equivalence-audit.json")
+    yield ("V13 最终生产决策",
+           "保留 V12 的预测与发布策略，只采纳逐值等价的计算复用。本轮没有获得足以安全上线的最低阶段收益提升。",
+           ("任务","生产改动","未采纳的质量路线"),[
+               ["A 气体","gas / prototype 和发布约束保持","跨日条件正则、弱类恢复：留出反例或零部署作用。"],
+               ["B 轴承","复用批量阶段证据，保留条件专家","首轮缩步：恢复、历史保持及 FEMTO 对照退步。"],
+               ["C 发动机","复用 backbone / core / anchor；导师关闭","读出调整、导师混合、风险收紧和上下文匹配均未联合过关。"],
+           ],[
+               f"四版本主矩阵共{len(scores['streams'])}条十轮流；V13 与 V12 的{equality['pairs']}组配对在部署选择、阶段指标和终端误差上完全一致。",
+               "因此漂移、最低阶段、恢复和保持的本地代理均与 V12 一致。NASA 尾部也保持，没有以更频繁采用候选替代实质收益。",
+               "资源优化只按具体分支和受控微基准陈述；正式资源分还取决于结算收益、标签和 Token 成本、冻结队伍排名。本轮未使用任何平台评测额度。",
+           ])
+    perf=read(WORK/"engine-compute/result.json")["timings"]
+    fit=read(WORK/"bearing/fit-timing.json")
+    yield ("精确计算复用及作用范围",
+           "训练数据、模型参数、候选主指标与门控不变。以下为单线程交替微基准，不能外推为整场或单条 SDK 的相同比例提速。",
+           ("分支","旧 CPU","新 CPU","验证范围"),[
+               ["B 完整条件头批量每行","5.294 us","3.828 us","20/20配对更快，逐值相同。"],
+               ["B 固定7032行拟合",f"{fit['fit_cpu_ms'][0]:.3f} ms",f"{fit['fit_cpu_ms'][1]:.3f} ms","20对中15对更快，配对中位。"],
+               ["C 两 anchor family",f"{1000*perf['two_families_combined']['cpu_old_median']:.3f} ms",f"{1000*perf['two_families_combined']['cpu_new_median']:.3f} ms","合法 early-origin 分支结构；非全部C工件。"],
+               ["C ordinal exercise",f"{1000*perf['single_family_ordinal_base_reuse']['cpu_old_median']:.3f} ms",f"{1000*perf['single_family_ordinal_base_reuse']['cpu_new_median']:.3f} ms","backbone调用2到1；固定合法分支测试。"],
+               ["C 实际无ordinal单family",f"{1000*perf['single_family_base_reuse']['cpu_old_median']:.3f} ms",f"{1000*perf['single_family_base_reuse']['cpu_new_median']:.3f} ms","没有速度收益，不作普遍提速承诺。"],
+           ],[
+               "C 的28组逐值比较覆盖旧格式、NPZ、风险校准、单条、23049行及极端输入。B 另覆盖旧工件和16个完整设备。单条 serving 原本已有复用，保持原有路径。",
+               "本地实验使用 NumPy2.5.4，镜像固定2.2.6；镜像内真实SDK训练B/C工件另外逐值对照旧/新和候选缓存，验证库版本差异下的等价性。",
+               "原始逐对时间和数组检验留在证据包。并发矩阵CPU观测存在系统负载与频率差异，不能把全部耗时变化归因于本改动。",
+           ])
     yield ("评估范围与协议修正",
            f"本报告汇总 {n} 个{sample}划分的服务器公开回放。公开代理用于配对比较，不推断隐藏成绩。",
            ("协议", "数据和决策机制"), [
@@ -266,7 +294,7 @@ def sections(scores, proof, part):
                "参考来源："+"；".join(sources[:6]) if sources else "参考来源见各任务实验说明。",
                "部署镜像包含训练、推理和SDK模块；不包含基准回放、平台登录/提交脚本、数据集、初始权重、账户凭据或隐藏测试信息。",
                "轴承首轮缩步只保留为未采纳对照：部分主协议最低收益提高，但恢复/保持退步、固定强度敏感性及多数FEMTO设备不支持采用；生产只用预测等价的批量计算复用。",
-               "固定父专家混合是独立候选研究。早期grid虽改善released，反馈/跨工况平均NASA仍上升，不能据此宣称已采用；生产设置以最终冻结selection_decision.json与源码为准。",
+               "导师混合及context-locked均为未采纳质量对照。已知606反馈NASA仍增加28.39%；五划分三主场景平均NASA均上升。最终采用以冻结selection_decision.json及根任务配置为准。",
                "证据ZIP动态收集当前任务实验JSON和已完成配对回放；不依赖旧版selection目录或refinement文件，不包含harness.tar本体。",
            ])
 
@@ -326,6 +354,10 @@ def validate():
     missing=[name for name in STANDARD if not(WORK/name).is_file()]
     if missing:
         raise ValueError("Qualification not complete: "+", ".join(missing))
+    if not read(WORK/"equivalence-audit.json")["exact"]:
+        raise ValueError("V12/V13 behavior changed")
+    if not read(WORK/"deployment-parity.json")["passed"]:
+        raise ValueError("Exported NumPy runtime parity failed")
     protocol=read(WORK/"protocol.json")
     lock=read(WORK/"freeze.json")
     if lock["protocol"]!=sha(WORK/"protocol.json"):
@@ -400,16 +432,19 @@ def pack(replays):
     output=DEST/"V13公开实验证据.zip"
     candidates={WORK/name for name in STANDARD}
     candidates.update(WORK.glob("*.json"))
+    candidates.update(WORK.glob("*.json"))
     candidates.update(WORK.glob("*.log"))
     candidates.update(WORK.glob("*.md"))
     # Study directories are discovered: adding a new experiment needs no package patch.
     # Archived protocol diagnostics remain separate and are not mistaken for the main matrix.
-    excluded={"delivery","replay","paired-logs","controlled-initial-sensitivity","layout-smoke"}
+    excluded={"delivery","replay","paired-logs","controlled-initial-sensitivity","layout-smoke","layout-current"}
     studies=[directory for directory in WORK.iterdir()if directory.is_dir()and directory.name not in excluded]
     for directory in studies:
         candidates.update(directory.rglob("*.json"))
+        candidates.update(directory.rglob("*.md"))
+        candidates.update(directory.rglob("historical-study-sources.zip"))
     candidates.update(replays)
-    candidates.update([DEST/"运行与证据元数据.json",DEST/(TITLE+".md")])
+    candidates.update([DEST/"运行与证据元数据.json",DEST/(TITLE+".md"),DEST/"模型配置.txt"])
     sources={path for path in HERE.iterdir()if path.is_file()and path.suffix in(".md",".json",".py")}
     with ZipFile(output,"w",ZIP_DEFLATED)as archive:
         for path in sorted(candidates):
@@ -417,6 +452,12 @@ def pack(replays):
                 archive.write(path,str(path.relative_to(WORK)))
         for path in sorted(sources):
             archive.write(path,"复核源码/"+path.name)
+        for version,files in read(WORK/"freeze.json")["baseline"].items():
+            for name,digest in files.items():
+                path=HERE.parent/version/name
+                if sha(path)!=digest:
+                    raise ValueError("A baseline source changed before packing")
+                archive.write(path,"参考源码/"+version+"/"+name)
         for label,path in (
             ("V5正式-analysis.json",WORK.parent/"v5/formal/analysis.json"),
             ("V5正式-report.json",WORK.parent/"v5/formal/formal-report.json"),

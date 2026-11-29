@@ -47,6 +47,7 @@ ENGINE_ORIGIN_AWARE = True
 ENGINE_CARRY = False
 ENGINE_RETRY_SCALE = .25
 MENTOR_SHARES = ()
+CACHE_ENGINE_CANDIDATES = True
 ENGINE_TAIL_WEIGHT = 0.
 PAIRED_RISK = {"C": ("relative", .35)}
 REPLAY_SAMPLING = {}
@@ -96,14 +97,15 @@ def projection(rows, model, key, audit=False):
     return x, y, np.asarray(groups)
 
 
-def values(key, model, head, x, reference_values=None, mentor_values=None):
+def values(key, model, head, x, reference_values=None, mentor_values=None, engine_cache=None):
     if head and float(head.get("expert_weight", 1.)) == 0. and "mentor_share" not in head:
         reference = guard.reference(key, head, x) if reference_values is None else reference_values
         if not np.isfinite(reference).all():
             raise ValueError("Nonfinite reference prediction")
         return reference
     if head and "backbone_only" not in head:
-        pred = importlib.import_module(MODULE[key]).predict(model, head, x)
+        pred = (engine_cache.predict(head,x) if key == "C" and engine_cache is not None
+                else importlib.import_module(MODULE[key]).predict(model, head, x))
     else:
         pred = model.predict(x)
         if head and key == "A":
@@ -610,6 +612,11 @@ def train(rnd):
     static_variant = None
     ramps = {}
     if candidate_heads:
+        raw_engine_cache = (importlib.import_module("engine").CandidatePredictionCache(model)
+                            if key == "C" and CACHE_ENGINE_CANDIDATES else None)
+        offset_rows = None
+        def candidate_values(fitted, rows):
+            return values(key,model,fitted,rows,engine_cache=raw_engine_cache)
         for family, fitted in candidate_heads.items():
             fitted = guard.strip_mix(fitted)
             fitted.pop("life_offset", None)
@@ -617,14 +624,16 @@ def train(rnd):
             weights = WEIGHTS[key] + ((0.,) if key in ANCHOR_TASKS else ())
             candidate_heads[family] = fitted
             raw_fitted = expert_mix.without_reference(fitted) if "mentor_share" in fitted else fitted
-            full = values(key, model, raw_fitted, xv)
+            full = candidate_values(raw_fitted,xv)
             offsets = [0.]
             if key != "A":
-                probe_full = values(key, model, raw_fitted, probe_x)
+                probe_full = candidate_values(raw_fitted,probe_x)
                 offset_possible = key!="C" or ENGINE_OFFSET_MODE in ("up","symmetric") or parent["floor"]<0.
                 if offset_possible and OFFSET[key] > 0. and "backbone_only" not in fitted:
                     sample = np.linspace(0,len(y)-1,min(512,len(y)),dtype=int)
-                    training_prediction = values(key,model,raw_fitted,x[sample])[:,0]
+                    if offset_rows is None:
+                        offset_rows = x[sample]
+                    training_prediction = candidate_values(raw_fitted,offset_rows)[:,0]
                     residual = y[sample] - training_prediction
                     if key == "C" and ENGINE_OFFSET_MODE == "taper":
                         ramps[family] = np.quantile(training_prediction,[.20,.65])
@@ -689,8 +698,9 @@ def train(rnd):
             selected["fit_release"] = np.frombuffer(bytes.fromhex(signature), dtype=np.uint8)
         if weight == 0.:
             # A zero mixture needs only the frozen reference and can skip expert inference.
-            selected = {"backbone_only": np.asarray(1)}
-            chosen_family_display = "static"
+            reference = {field:value for field,value in selected.items() if field.startswith("mentor_")}
+            selected = {"backbone_only": np.asarray(1), **reference}
+            chosen_family_display = "static_mentor" if reference else "static"
         else:
             chosen_family_display = chosen_family
         if key == "A" and chosen_family != "parent_head" and SWITCH_SE:

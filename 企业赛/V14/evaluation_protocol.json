@@ -1,0 +1,42 @@
+{
+  "evaluator_sha256": "65ff7e469fd953f3e7d9727f53fca94edd971aeea930e49c3d473523d3b34a3d",
+  "objective_sha256": "4d2572f67a06bb540b9b56b976822d205426c395460096ea563e51202427fa0f",
+  "development": [
+    0,
+    5,
+    13,
+    16
+  ],
+  "confirmation": [
+    1401,
+    1402,
+    1403,
+    1404,
+    1405,
+    1406,
+    1407,
+    1408
+  ],
+  "protocols": [
+    "anchored",
+    "feedback",
+    "transfer",
+    "fresh-measured"
+  ],
+  "primary": [
+    "anchored",
+    "feedback"
+  ],
+  "reference": [
+    "V5",
+    "V12"
+  ],
+  "matched_c_stress": [
+    "full-anchored",
+    "full-feedback"
+  ],
+  "design": "Compare selected endpoints on the same audit units across V5, V12 and V14. Freeze source, selection and scoring before new split IDs 1401 to 1408. Development methods may only use previously public split IDs and external public datasets.",
+  "matched_c": "Use the visible V12 action-strength sequence at planner calls, the official initial training checkpoint, and the full public selection pool after excluding audit and feedback rows. Replay diagnostic only, no hidden examples or settled usage.",
+  "scoring": "Record every gain before clipping. Formal resource efficiency requires settled costs and peer ranking. Public reference metrics use macro F1 1 and RMSE 0.",
+  "data": "Released public datasets and checkpoints only. Whole engines kept apart. Selection, feedback and audit labels do not overlap within a run."
+}

@@ -1,0 +1,17 @@
+{
+  "selected": "V12-eligibility-exact-scoring",
+  "production": {
+    "blend": null,
+    "rul_ramp": null,
+    "engine_training": "V12",
+    "single_choice_reply_limit": 8,
+    "exact_cache": true
+  },
+  "criteria": "Prefer higher per-package clipped lowest stage under retained C mean, history and recovery in both primary and complete-visibility protocols. Do not adopt a solver that wins a single stream at a persistent cost in its paired counterexample.",
+  "reason": [
+    "固定份额混合在完整公开池起点使最低收益增加 1.05 个百分点。完整反馈的最低收益下降 0.43 个百分点，NASA 增加 15.30%",
+    "有界寿命修正在增量反馈把最低收益提高 0.17 个百分点，恢复多 0.417 分。官方起点最低收益下降 0.50 个百分点",
+    "保留 V12 发动机训练及准入。冻结版采用 A/B/C 等价计算和简短的唯一选项复核"
+  ],
+  "confirmation_started": false
+}
