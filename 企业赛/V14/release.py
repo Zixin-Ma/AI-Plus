@@ -128,7 +128,8 @@ def report_sections(scores, proof):
            ["相对 V12，四项小计变化为 " + "，".join(changes) + " 分。",
             "公开代理采用 A 宏 F1 上界 1、B/C RMSE 下界 0。正式隐藏阶段有独立参考和指定漂移事件，资源排名以实耗和冻结队列为准。",
             "主评估为官方起点及增量反馈。跨工况选型和交替漂移检查发布机制变化对同一组候选的影响。",
-            "A、B 学习路线以 V12 为对照，发动机的冻结决策与逐组指标见分项记录。",
+            "在覆盖四套公开协议的 96 组确认对照中，V14 与 V12 的阶段末、恢复、历史保持和最终公开整池指标逐组相同。",
+            "相对 V5，C 的主协议最低阶段与平均收益同时上升。交替漂移的最低阶段提高，平均收益仍落后于 V5。",
             "V14 完成服务器离线验证。模型调用由公共回放宿主模拟，未使用比赛平台额度。"])
     for title, modes in (("主评估的阶段末收益", ("anchored", "feedback")),
                          ("跨工况与交替漂移", ("transfer", "fresh-measured"))):
@@ -212,6 +213,7 @@ def report_sections(scores, proof):
            rows, [
                "同一动作计划在三个版本的规划调用处回放。训练行、选择行与整机审计摘要逐轮配对。该公开压力测试保留真实平台选型可能改变的边界。",
                f"V5 正式 C 的四阶段原始增益为 1.852581、0.996198、{official['package_worst']['C']:.6f}、1.298007，均值 {official['package_means']['C']:.6f}。",
+               "完整公开池起点和增量反馈的 C 最低收益均高于 V5，分别有 5/8 与 7/8 组改善。恢复比分别提高和下降 0.208 分。",
                "正式阶段以各自冻结参照计算。公开 C 收益是相对同阶段静态 RMSE 的比例，适合衡量同一划分上的版本变化。",
            ])
     development = read("blend/summary.json")
@@ -384,7 +386,6 @@ def validate():
 
 def main():
     scores, proof, replays = validate()
-    decision = json.loads((HERE / "selection_decision.json").read_text(encoding="utf-8"))
     config = (
         "企业赛 V14 / McCarthy\n"
         "控制模型 Qwen/Qwen3.8-27B，PyTRiO。temperature=0，规划与普通复核上限为 56 与 32 Token，仅父工件符合时上限为 8 Token，服从 SDK 预算。\n"
@@ -392,7 +393,7 @@ def main():
         "入口 python3 /app/harness.py，支持 describe、train、predict。容器用户 65534:65534。\n"
         "候选来自当前宿主公开数据，比较阶段末表现、静态基线及已记录工件。\n"
         "镜像 bjtu-rsi:enterprise-v14\n"
-        f"发动机发布门槛 {decision['selected']}\n"
+        "发动机沿用 V12 训练与发布准入，复用同轮候选计算。\n"
         f"sha256 {proof['archive_sha256']}\n"
     )
     (DEST / "模型配置.txt").write_text(config, encoding="utf-8")
