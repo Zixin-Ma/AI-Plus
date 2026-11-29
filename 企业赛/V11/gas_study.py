@@ -80,11 +80,11 @@ def damped_views(curve, raw, power=.5):
     a = curve - curve.max(axis=1, keepdims=True)
     b = raw - raw.max(axis=1, keepdims=True)
     # Scale by lower probability margin of the two sensors, with bounded conflict.
-    a_gap = -np.partition(a, -2, axis=1)[:, -2:]
-    b_gap = -np.partition(b, -2, axis=1)[:, -2:]
-    agreement = (a.argmax(axis=1) != b.argmax(axis=1))
-    confidence = np.minimum(a_gap.min(axis=1), 3. * b_gap.min(axis=1))
-    return np.where(agreement, 1. - power/(1. + confidence), 1.)[:, None]
+    a_gap = -np.partition(a, -2, axis=1)[:, -2]
+    b_gap = -np.partition(b, -2, axis=1)[:, -2]
+    disagree = a.argmax(axis=1) != b.argmax(axis=1)
+    confidence = np.minimum(a_gap, 3.*b_gap)
+    return np.where(disagree, 1. - power/(1. + confidence), 1.)[:, None]
 
 
 def adjustment(route, head, absolute, raw, amplitude, baseline):

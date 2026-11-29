@@ -51,6 +51,13 @@ def main():
                 assert all(left[f]==right[f]==baseline[f] for f in ("stage","stage_id","train","feedback_count","selection","audit","static","train_ids","selection_ids","audit_ids"))
             terminal = [r["terminal"] for r in (a,b,c)]
             assert all(t["audit_ids"]==terminal[0]["audit_ids"] and t["n"]==terminal[0]["n"] for t in terminal)
+            for outcome in terminal:
+                assert outcome["n"] > 0
+                metrics = [value for field,value in outcome.items() if field not in ("audit_ids","n")]
+                assert all(math.isfinite(value) and value >= 0. for value in metrics)
+                if key == "C":
+                    signed = math.fsum(outcome[f"{side}_nasa_per_row"] for side in ("early", "late"))
+                    assert math.isclose(outcome["nasa_per_row"],signed,rel_tol=1e-12)
             stages=[audit(res,key) for res in [a,b,c]]
             item=dict(split=i,part=part,task=key,mode=mode,stage_means=stages)
             if key=="C":

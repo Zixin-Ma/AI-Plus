@@ -396,104 +396,15 @@ def fit(model, x, y, index, previous=None, stable_release=False, training=None):
 
 
 
-def _group_calibration(model, head, x, y, objective="balanced"):
-    """Fit a bounded regime-specific tail correction and check it on other engines."""
-    if len(y) < 24576 + 512 or _trajectory_tail(y) is None or "group_knots" in head:
-        return None
-    indices = calibration_rows(y)[:12288]
-    if len(indices) < 2048:
-        return None
-
-    devices = np.r_[0, np.cumsum(~np.isclose(np.diff(y), -1.))][indices]
-    partition = (devices * 2654435761) % 5
-    train = partition < 3
-    if min(train.sum(), (~train).sum()) < 768:
-        return None
-
-    raw = x[indices]
-    regime = _regimes(raw, head["centers"])
-    prediction = predict(model, head, raw)
-    error = prediction-y[indices]
-    knots = np.unique(np.quantile(prediction[train], (.08, .28, .50, .72, .92)))
-    if len(knots) != 5:
-        return None
-    interpolation = np.column_stack([np.interp(prediction, knots, row) for row in np.eye(len(knots))])
-    regimes = len(head["centers"])
-    indicators = np.eye(regimes)[regime]
-    interactions = (indicators[:, :, None] * interpolation[:, None, :]).reshape(len(indices), -1)
-    basis = np.column_stack((interpolation, interactions))
-
-    group_count = np.bincount(devices[train], minlength=devices.max()+1)
-    weights = 1. / np.sqrt(group_count[devices[train]])
-    selected = error[train]
-    if objective == "risk":
-        # Temper the exact exponent to keep one mis-specified trajectory from setting the offsets.
-        severity = np.exp(np.clip(np.maximum(selected/10., -selected/13.)/2.5, 0., 4.))
-        for side in (selected > 0., selected <= 0.):
-            if side.any():
-                severity[side] /= np.average(severity[side], weights=weights[side])
-        weights *= .35 + .65 * severity
-    elif objective == "balanced":
-        severity = np.exp(np.clip(np.maximum(selected/10., -selected/13.)/3.5, 0., 3.))
-        for side in (selected > 0., selected <= 0.):
-            if side.any():
-                severity[side] /= np.average(severity[side], weights=weights[side])
-        weights *= .68 + .32 * severity
-    weights /= weights.sum()
-    design = basis[train]
-    penalty = np.r_[np.full(len(knots), .018), np.full(regimes * len(knots), .030)]
-    gram = design.T @ (design*weights[:, None]) + np.diag(penalty)
-    direction = np.linalg.solve(gram, -(weights*selected) @ design)
-    if objective == "balanced":
-        # Decrease both cost tails and the ordinary error in a common trust region.
-        normals = [(weights*selected) @ design]
-        for sign, divisor in ((1., 10.), (-1., 13.)):
-            extent = sign*selected/divisor
-            magnitudes = np.where(extent > 0., np.exp(np.minimum(extent, np.quantile(extent, .996))), 0.)
-            stressed = (sign*magnitudes*weights) @ design / max(1., (magnitudes*weights).sum())
-            normals.append(stressed)
-        duals = np.linalg.solve(gram, np.asarray(normals).T).T
-        for _ in range(12):
-            for normal, dual in zip(normals, duals):
-                direction -= max(0., normal @ direction)*dual/max(1.e-12, normal @ dual)
-
-    already = direction[:len(knots)]
-    offsets = already + direction[len(knots):].reshape(regimes, len(knots))
-    offsets /= max(1., np.max(abs(offsets))/6.)
-    impact = np.einsum("ij,ij->i", interpolation, offsets[regime])
-    check = ~train
-    old = error[check]
-    validation_domains = regime[check]
-    counts = np.bincount(validation_domains, minlength=regimes)
-    variance = np.bincount(validation_domains, weights=old**2, minlength=regimes)
-    severity = np.expm1(np.maximum(np.c_[old/10., -old/13.], 0.))
-    max_tail = severity.sum(axis=0)
-    for fraction in (1., .5, .25):
-        updated = np.maximum(0., prediction[check]+fraction*impact[check])-y[indices[check]]
-        new_loss = (updated**2).mean()
-        if new_loss > 1.001 * (old**2).mean():
-            continue
-        by_domain = np.bincount(validation_domains, weights=updated**2, minlength=regimes)
-        if np.any((counts > 80) & (by_domain > 1.015 * variance)):
-            continue
-        tail = np.expm1(np.maximum(np.c_[updated/10., -updated/13.], 0.))
-        if np.any(tail.sum(axis=0) > 1.02*max_tail) or tail.sum() >= .98*max_tail.sum():
-            continue
-        # Both held-out engine sets must retain their ordinary error and total tail cost.
-        for split in (partition[check] == 3, partition[check] == 4):
-            if (split.sum() < 256 or (updated[split]**2).sum() > 1.004*(old[split]**2).sum()
-                    or tail[split].sum() > 1.03*severity[split].sum()):
-                break
-        else:
-            return dict(head, group_knots=knots, group_offsets=offsets*fraction)
-    return None
-
-
 def fit_candidates(model, x, y, index, previous=None, stable_release=False, anchor=None, training=None):
     """Offer two conservative blends when released trajectories are right-truncated."""
     tail = _trajectory_tail(y)
     inherited = bool(previous and "early_origin" in previous)
     if anchor is None or tail is None or (tail < .12 and not inherited):
+        # Auxiliary progression helps mature entrants without changing the
+        # existing continuation policy for an accepted, stable release.
+        if training is None and tail is not None and tail < .12 and not inherited and not stable_release:
+            training = "wear"
         return {"engine": fit(model,x,y,index,previous,stable_release,training)}
 
     plain = _fit_plain(model,x,y,bool(stable_release and previous),training)
@@ -589,12 +500,6 @@ def predict(model, head, x):
         raw = (hidden@head["anchor_w2"] + head["anchor_b2"]).reshape(-1)
         ref = np.maximum(0., raw*model.meta["target_scale"] + model.meta["target_mean"])
         prior = ref + float(head["anchor_mix"])*(prior-ref)
-    if "group_knots" in head:
-        groups = _regimes(x, head["centers"])
-        for group in np.unique(groups):
-            take = groups == group
-            prior[take] = np.maximum(0., prior[take] + np.interp(
-                prior[take], head["group_knots"], head["group_offsets"][group]))
     return prior
 
 
@@ -802,7 +707,6 @@ def prepare_inference(model, head):
 
     anchor_mix = head.get("anchor_mix")
     knots, offsets = head.get("risk_knots"), head.get("risk_offsets")
-    group_knots, group_offsets = head.get("group_knots"), head.get("group_offsets")
     if anchor_mix is not None:
         alpha = float(anchor_mix)
         aw, ab, ao, ai = (head["anchor_"+k] for k in ("w1","b1","w2","b2"))
@@ -849,20 +753,20 @@ def prepare_inference(model, head):
         tail=max(0.,value-high)+min(0.,value-low)
         value=max(0.,value+min(25.,max(-25.,amplitude*tail)))
         prior=max(0.,value-(1.-fraction)*max(0.,value-base))
-        if ordinal is not None:
-            logits=logits[1:]+ord_bias
-            np.minimum(logits,30.,out=logits)
-            np.maximum(logits,-30.,out=logits)
-            q=1/(1+np.exp(-logits))
-            t=min(3.,max(-2.,(prior-100)/60))
-            delta=ordinal[0]+t*ordinal[1]+q@(ordinal[2:5]+q*ordinal[5:8]+t*ordinal[8:11])+ordinal[11+group]
-            prior = max(0.,prior+min(10.,max(-10.,delta)))
-        if anchor_mix is not None:
-            prior = anchor_blend(prior,z)
-        elif knots is not None:
-            prior = max(0., prior + float(np.interp(prior, knots, offsets)))
-        if group_knots is not None:
-            prior = max(0., prior + float(np.interp(prior, group_knots, group_offsets[group])))
-        return prior
+        if ordinal is None:
+            return anchor_blend(prior,z) if anchor_mix is not None else prior
+        logits=logits[1:]+ord_bias
+        np.minimum(logits,30.,out=logits)
+        np.maximum(logits,-30.,out=logits)
+        q=1/(1+np.exp(-logits))
+        t=min(3.,max(-2.,(prior-100)/60))
+        delta=ordinal[0]+t*ordinal[1]+q@(ordinal[2:5]+q*ordinal[5:8]+t*ordinal[8:11])+ordinal[11+group]
+        result = max(0.,prior+min(10.,max(-10.,delta)))
+        return anchor_blend(result,z) if anchor_mix is not None else result
+    if knots is None or anchor_mix is not None:
+        return one
 
-    return one
+    def calibrated(row):
+        prior = one(row)
+        return max(0., prior + float(np.interp(prior, knots, offsets)))
+    return calibrated

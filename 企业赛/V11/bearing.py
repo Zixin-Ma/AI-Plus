@@ -452,26 +452,33 @@ def _rank_adjust(old, base, ranked, short, slow, fast, impact, state):
 
 
 def predict(model, state, x):
-    current = _predict_with_source_support(model, state, x)
+    outside = None
+    if "energy_columns" in state:
+        values = x[:, state["energy_columns"]]
+        low, high = state["energy_bounds"]
+        outside = np.count_nonzero((values < low) | (values > high), axis=1) >= 2
+    current = _predict_with_source_support(model, state, x, outside)
     params = state.get("cohort_calibration")
     if params is None:
         return current
-    selected = np.ones(len(x), dtype=bool)
-    if "energy_columns" in state:
-        ranges = x[:, state["energy_columns"]]
-        low, high = state["energy_bounds"]
-        selected = np.count_nonzero((ranges < low) | (ranges > high), axis=1) < 2
-    if np.any(selected):
-        evidence = order_evidence(x[selected], state["order_cols"])
-        if state["cohort_complete"]:
-            high_gate = evidence[:, 2]
-            low_gate = 1.-high_gate
-        else:
-            power = _fast_probability(evidence)
-            low_gate = np.clip(1.-3.*power, 0., 1.)
-            high_gate = np.maximum(0., power-1./3.)
-        current[selected] = _apply_cohort_calibration(params, current[selected], low_gate, high_gate)
+    if outside is None or not np.any(outside):
+        return _predict_cohort(state, params, x, current)
+    if not np.all(outside):
+        selected = ~outside
+        current[selected] = _predict_cohort(state, params, x[selected], current[selected])
     return current
+
+
+def _predict_cohort(state, params, x, current):
+    evidence = order_evidence(x, state["order_cols"])
+    if state["cohort_complete"]:
+        high_gate = evidence[:, 2]
+        low_gate = 1.-high_gate
+    else:
+        power = _fast_probability(evidence)
+        low_gate = np.clip(1.-3.*power, 0., 1.)
+        high_gate = np.maximum(0., power-1./3.)
+    return _apply_cohort_calibration(params, current, low_gate, high_gate)
 
 
 def _apply_cohort_calibration(params, prediction, low_gate, high_gate):
@@ -481,13 +488,8 @@ def _apply_cohort_calibration(params, prediction, low_gate, high_gate):
 
 
 
-def _predict_with_source_support(model, state, x):
-    if "energy_columns" not in state:
-        return _head_prediction(model, state, x)
-    values = x[:, state["energy_columns"]]
-    low, high = state["energy_bounds"]
-    outside = np.count_nonzero((values < low) | (values > high), axis=1) >= 2
-    if not np.any(outside):
+def _predict_with_source_support(model, state, x, outside):
+    if outside is None or not np.any(outside):
         return _head_prediction(model, state, x)
     original = _source_parameters(state)
     if np.all(outside):
@@ -584,27 +586,36 @@ def _life_interpolator(cuts, span):
 
 
 def prepare_inference(model, head):
-    ordinary = _prepare_supported_inference(model, head)
+    ordinary = _compile_prediction(model, head)
+    if ordinary is None:
+        return None
     params = head.get("cohort_calibration")
-    if ordinary is None or params is None:
-        return ordinary
+    if params is not None:
+        current = _compile_cohort(head, params, ordinary)
+    else:
+        current = ordinary
+    if "energy_columns" not in head:
+        return current
 
+    original = _compile_prediction(model, _source_parameters(head))
+    a,b,c,d = map(int, head["energy_columns"])
+    la,lb,lc,ld = map(float, head["energy_bounds"][0])
+    ua,ub,uc,ud = map(float, head["energy_bounds"][1])
+
+    def predict_supported(row):
+        outside = ((not la <= row[a] <= ua) + (not lb <= row[b] <= ub)
+                   + (not lc <= row[c] <= uc) + (not ld <= row[d] <= ud))
+        return original(row) if outside >= 2 else current(row)
+    return predict_supported
+
+
+def _compile_cohort(head, params, ordinary):
     target, rescue, bound, strength = map(float, params)
     fa, fb = map(int, head["order_cols"])
     complete = bool(head["cohort_complete"])
-    scoped = "energy_columns" in head
-    if scoped:
-        a,b,c,d = map(int, head["energy_columns"])
-        la,lb,lc,ld = map(float, head["energy_bounds"][0])
-        ua,ub,uc,ud = map(float, head["energy_bounds"][1])
 
     def calibrated(row):
         estimate = ordinary(row)
-        if scoped:
-            outside = ((not la <= row[a] <= ua) + (not lb <= row[b] <= ub)
-                       + (not lc <= row[c] <= uc) + (not ld <= row[d] <= ud))
-            if outside >= 2:
-                return estimate
         first, second = float(row[fa]),float(row[fb])
         if complete:
             high = .5*(_scalar_order_scores(first)[2]+_scalar_order_scores(second)[2])
@@ -617,22 +628,6 @@ def prepare_inference(model, head):
         return max(0.,estimate + strength*min(bound,max(-bound,change)))
     return calibrated
 
-
-
-def _prepare_supported_inference(model, head):
-    current = _compile_prediction(model, head)
-    if current is None or "energy_columns" not in head:
-        return current
-    original = _compile_prediction(model, _source_parameters(head))
-    a,b,c,d = map(int, head["energy_columns"])
-    la,lb,lc,ld = map(float, head["energy_bounds"][0])
-    ua,ub,uc,ud = map(float, head["energy_bounds"][1])
-    def predict_supported(row):
-        # Python booleans sum to the number of channels outside their support.
-        outside = ((not la <= row[a] <= ua) + (not lb <= row[b] <= ub)
-                   + (not lc <= row[c] <= uc) + (not ld <= row[d] <= ud))
-        return original(row) if outside >= 2 else current(row)
-    return predict_supported
 
 
 def _compile_prediction(model, head):
