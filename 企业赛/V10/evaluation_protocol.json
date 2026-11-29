@@ -1,0 +1,39 @@
+{
+  "evaluator_sha256": "9a890d5498781bb4e81e9c0f21ef4d8e0d3698d16fb2d1ea20c0a20503af3ad8",
+  "objective_sha256": "801ecec9bf989e5c04df29d4a2fdd8fa261a0fab4c0433352c639778d1dd70f2",
+  "development": [
+    0,
+    5,
+    13
+  ],
+  "confirmation": [
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407,
+    408
+  ],
+  "protocols": [
+    "anchored",
+    "feedback",
+    "transfer",
+    "fresh-measured"
+  ],
+  "primary": [
+    "anchored",
+    "feedback"
+  ],
+  "reference": [
+    "V5",
+    "V9"
+  ],
+  "stage": "Use only the last actual deployed model of each contiguous proxy stage. Scheduled stages follow V5 release order; randomized returning domains are separate stage occurrences.",
+  "scoring": "Exact supplied formulas for stage gains, recovery and retention. For score sensitivity only, independent fixed theoretical reference: macro-F1 1 in A, RMSE 0 in B/C. Recovery proxy has an event at each stage transition plus one sensitivity with alternate starts. Retention evaluates the final model on the very same old public audit rows. Report CPU core seconds/bytes/additional public labels; no resource ranking without settled usage and counterparty efficiencies.",
+  "qualification": "Choose only using old development seeds or public supplementary devices. Pairs reuse public data and are sensitivity analyses. No network evaluation.",
+  "data": "Public training, public validation, static starters. Feedback labels use non-audit reserved rows separate from selection and audit; C feedback releases entire engines.",
+  "boundary": "Compare recorded metric thresholds using decimal arithmetic, so exactly 90% recovers.",
+  "coverage_amendment": "After an empty official-like C audit stage stopped execution, assign one whole engine by deterministic metadata hash only to each otherwise empty C condition. Keep all eight seeds and the unchanged production modules. Rerun all 288 confirmation streams."
+}
