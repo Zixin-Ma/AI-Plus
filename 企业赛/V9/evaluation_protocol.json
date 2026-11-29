@@ -1,0 +1,35 @@
+{
+  "evaluator_sha256": "17a9a6bd54feddbb25ae8fba9819676b09017dee5d296d3db99b115bd771309e",
+  "development": [
+    0,
+    5,
+    13
+  ],
+  "confirmation": [
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307,
+    308
+  ],
+  "protocols": [
+    "anchored",
+    "feedback",
+    "transfer",
+    "fresh-measured"
+  ],
+  "primary": [
+    "anchored",
+    "feedback"
+  ],
+  "reference": [
+    "V5",
+    "V8"
+  ],
+  "confirmation_selection": "Matched held windows for A/B; whole engines for C. Reporting uses eight public splits as sensitivity analysis with dependent fits. No tuning or controller ablations are chosen on the reserved V9 confirmation.",
+  "feedback": "The official checkpoint and whole initial training pool are held fixed. A/B receive blocked releases taken only from non-audit public records that are barred from validation. C receives whole, independently assigned non-audit engines. The schedule follows V5 training/validation count increments proportionally. No site calls.",
+  "outcome": "Mean, minimum stage mean, regression from historical peak, delay to nonnegative gain after transition, observed primary/risk metrics, per-stream CPU/prompt bytes, and single-row predict CPU. Confirm all tasks in all modes and explicitly report marginal or adverse findings."
+}

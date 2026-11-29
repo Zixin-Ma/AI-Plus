@@ -1,0 +1,8 @@
+企业赛 V9 / McCarthy
+控制模型 Qwen/Qwen3.8-27B，PyTRiO。temperature=0，规划/复核上限 56/32 Token，服从 SDK 预算。
+平台 Linux/amd64，CPython 3.12，NumPy 2.2.6，Harness SDK 1.0.4，CPU 单线程。
+入口 python3 /app/harness.py，支持 describe、train、predict，容器用户 65534:65534。
+A 工况稳健原型，B 设备等权工况校准，C 双侧尾部残差和 NASA 部署门槛。
+保留原检查点格式及静态回退，使用宿主提供的数据和模型网关。
+镜像标签 bjtu-rsi:enterprise-v9
+SHA-256 a34dba6841de91b36a030c74e3a079489649eeb0db21e9dc6781fa189513dece
