@@ -1,0 +1,26 @@
+{
+  "selected": "pairedretry",
+  "step_scale": 0.25,
+  "development_seeds": [
+    501,
+    502,
+    503,
+    504,
+    505,
+    506,
+    507,
+    508
+  ],
+  "reason": [
+    "扩展开发的两套主协议中，恢复代理提高 0.4167 和 0.2083 分，阶段最低收益均提高。",
+    "选择优先修复恢复和阶段低谷的缩步重试。开发主协议 NASA 相对 V11 回升约 6.13% 和 5.06%，相对 V5 仍低。",
+    "半步的 NASA 回升较小，但两套主协议的恢复均未改善。额外固定参考与分组门槛增加计算且没有同时支配的证据。",
+    "附成对风险优先级在三套开发协议逐项相同，交替流最低收益优于单独缩步，NASA 更低，C 保持分均值约损失 0.0073。"
+  ],
+  "criteria": "Keep B exact. Prioritize recovery and weakest phase, maintain C NASA improvement against V5 where independently confirmed. Report every tradeoff on new confirmation, no post-confirmation tuning.",
+  "confirmation_started": false,
+  "paired_risk": [
+    "relative",
+    0.35
+  ]
+}

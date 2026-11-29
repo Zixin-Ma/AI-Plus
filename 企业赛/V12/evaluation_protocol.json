@@ -1,0 +1,39 @@
+{
+  "evaluator_sha256": "fed3c2f3bc3dd6e838fb7f93dffaeb6807744126f2113f5f21ad57c0fe83dfb9",
+  "objective_sha256": "5d8e28aa378123f62eac66d34c617e7c8a46cb93a7a84f71fc293f969e3cf37c",
+  "development": [
+    0,
+    5,
+    13,
+    16
+  ],
+  "confirmation": [
+    601,
+    602,
+    603,
+    604,
+    605,
+    606,
+    607,
+    608
+  ],
+  "protocols": [
+    "anchored",
+    "feedback",
+    "transfer",
+    "fresh-measured"
+  ],
+  "primary": [
+    "anchored",
+    "feedback"
+  ],
+  "reference": [
+    "V5",
+    "V10",
+    "V11"
+  ],
+  "stage": "Each contiguous stage is measured at its selected endpoint. Recovery uses preceding endpoint actual metric. All four versions share audit and selection IDs.",
+  "scoring": "Public normalized references A Macro F1=1, B/C RMSE=0 are proxies. Final NASA is measured on the same whole-engine held pool, with error directions. Official peer-ranked resources require settled usages.",
+  "design": "V12 is selected only with prior development splits, pre-existing 501-508 and independent public supplementary dates/devices/engines. Unseen seeds601-608 start after runtime freeze. Same deterministic V11 assignment mechanism extends to new seed IDs.",
+  "data": "Public released rows and static artifacts only. Feedback train/selection/audit disjoint. No competition API or hidden labels."
+}
