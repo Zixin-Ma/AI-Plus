@@ -1,0 +1,38 @@
+{
+  "evaluator_sha256": "aaa81906a9d73efc6062d17f135b00a601f9074cf28d1c6a286f96cb87c62bc4",
+  "objective_sha256": "ea80ffa7e3db1355f04a7902a1127a27f424ff67bb68eae57ccbd0e607ab3be5",
+  "development": [
+    0,
+    5,
+    13,
+    16
+  ],
+  "confirmation": [
+    501,
+    502,
+    503,
+    504,
+    505,
+    506,
+    507,
+    508
+  ],
+  "protocols": [
+    "anchored",
+    "feedback",
+    "transfer",
+    "fresh-measured"
+  ],
+  "primary": [
+    "anchored",
+    "feedback"
+  ],
+  "reference": [
+    "V5",
+    "V10"
+  ],
+  "stage": "Use the selected artifact at each contiguous stage end. Score recovery against the actual preceding stage metric, final retention on the same old rows, and also apply scoring to the whole public held-out terminal pool.",
+  "scoring": "Independent ceiling/floor references A macro F1 1 and B/C RMSE 0 are only used for score proxies. For C, report separately stage-at-deployment and terminal NASA per row, including both signs on the same held rows. Official resource ranking requires settled usage and peers.",
+  "design": "New named public split seeds. C reserves whole engines with at least one engine per condition via metadata-only fallback. The four protocols pair baseline and candidate on exactly the same row IDs. Choose all production settings with older development or independent public supplementary data, before confirming 501\u2013508.",
+  "data": "V5 timings guide local releases. Feedback rows and audit/selection are disjoint. No competition API or hidden data."
+}

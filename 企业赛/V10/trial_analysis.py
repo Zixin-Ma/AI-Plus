@@ -212,6 +212,28 @@ def write_summary(hidden,checks,local):
         rows.append("|"+"|".join([key,chain([row["prediction_count"]for row in entries],lambda x:f"{x:,}"),
                                  yes(checks[key]["stages"]),yes(checks[key]["release_counts"]),
                                  chain([r["final_round"] for r in entries],str)])+"|")
+    raw_v10 = root_reports()["v10"]["report"]["workspace_report"]["datasets"]
+    c_rounds = next(x["rounds"] for x in raw_v10 if x["key"] == "C")
+    c_final = hidden["v10"]["data"]["C"]["final_round"]
+    b_final = hidden["v10"]["data"]["B"]["final_round"]
+    rows.extend(("", "## 工件选择与 NASA 代价", "",
+        f"V10 轴承最终沿用第 {b_final} 轮的条件校正工件。发动机最终沿用第 {c_final} 轮工件。"))
+    if c_final:
+        chosen = c_rounds[c_final-1]
+        scores = chosen["configuration"]["scores"]
+        row_count = chosen["configuration"].get("validation_rows")
+        if row_count and scores.get("parent",{}).get("tail_log_risk") is not None:
+            parent = scores["parent"]
+            public_parent = row_count*math.expm1(parent["tail_log_risk"])
+            public_candidate = chosen["validation_metrics"]["nasa_score"]
+            rmse_parent = parent["primary"]
+            rmse_candidate = chosen["validation_metrics"]["rmse"]
+            rows.append(f"发动机第 {c_final} 轮在相同可见验证池上，RMSE {rmse_parent:.3f} → {rmse_candidate:.3f}，"
+                        f"NASA {public_parent/1.e8:.2f} → {public_candidate/1.e8:.2f} 亿"
+                        f"（{change(public_candidate,public_parent):+.2f}%）。")
+    rows.append("V5 / V8 / V10 的末轮可见 NASA 代价为 "+
+                chain([hidden[v]["data"]["C"]["final_visible"]["nasa_score"]/1.e8 for v in VERSIONS],lambda x:f"{x:.2f}")+
+                " 亿。V10 相对自己的父工件通过了尾部检查，末轮可见和最终隐藏 NASA 代价仍高于两版历史结果。")
     rows.extend(("", "## 本地阶段末最低收益与恢复", "",
         "本地 V5 / V8 / V10 均用 V10 的冻结确认划分、相同训练可见性及对应的模拟复核。V8 用其原生产代码补跑 96 条十轮流。"
         "每阶段只评估最后实际部署工件。最低收益以本阶段公开静态指标作分母，恢复以漂移前一阶段实测为基准并在下一模拟事件前截止。",
