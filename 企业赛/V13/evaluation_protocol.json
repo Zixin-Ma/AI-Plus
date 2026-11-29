@@ -1,0 +1,47 @@
+{
+  "evaluator_sha256": "7b4b58b322263a45bcba017be4bb6c3462f7f4b4baedc5cb70b281c23ee3747e",
+  "objective_sha256": "4863cd1f6a398ff3537eb809f7fab24fe244d9e725251d25d706bb27fff88e7a",
+  "development": [
+    0,
+    5,
+    13,
+    16
+  ],
+  "confirmation": [
+    701,
+    702,
+    703,
+    704,
+    705,
+    706,
+    707,
+    708
+  ],
+  "protocols": [
+    "released-platform",
+    "feedback-platform",
+    "transfer-platform",
+    "fresh-platform",
+    "released-full",
+    "released-half"
+  ],
+  "primary": [
+    "released-platform",
+    "feedback-platform"
+  ],
+  "reference": [
+    "V5",
+    "V11",
+    "V12"
+  ],
+  "data": "Only host-public initial train/validation and separately identified supplemental data. Initial available counts A445/B7032/C113089 are used in full, without ratio-based second downsampling.",
+  "release": "released/transfer start with complete initial official train; feedback adds disjoint public reserved labels following observed release increments. Complete future host training releases are unavailable. Fresh is an explicitly sparse drift stress. These remain public proxies.",
+  "planning": "Primary replays archived V11 round-wise planner tool and strength independently for A/B/C. Evidence reviewer follows measured production preference. Full and half schedules are declared sensitivities. This is not a reproduction of an unknown future planner or hidden stream.",
+  "stage": "Use last selected artifact per contiguous stage. Track selected round and post-initial adoption independently of scores. Recovery uses pre-drift actual metric.",
+  "scoring": "Public references Macro F1=1 or RMSE=0 are proxies. Final whole-cohort metrics and directional NASA are recorded. Official resource rank requires settled resource use and peers.",
+  "confirmation_policy": "Do not open new701-708 results until production settings, public input digests and source hashes freeze. Source selection uses old development or independent external cohorts.",
+  "exclusions": "Earlier V13 growing diagnostic results are sparse sensitivity only, with the initial-count mismatch disclosed. No competition API evaluation authorized.",
+  "amendment": "Before confirmation, replaced always-candidate reviewer and all-full main plan with recorded V11 plans and production measured preference. Earlier 180 runs archived as controlled-initial-sensitivity; no 701-708 result has been opened.",
+  "review_compatibility": "A version with explicit Measured preference uses it. V5 predates that phrase: follow its prompt instruction to prefer the best passing positive primary gain. Missing newer wording must never veto all older candidates. This compatibility correction is registered before confirmation; all V5 development streams rerun.",
+  "selection_visibility": "Main synthetic streams delay public selection rows by observed validation-count ratios. This is withholding stress on the initial public validation, not exact reconstruction of platform initial validation (already fully available). Audits are disjoint. A separate complete-initial-validation C audit removes the withholding. Future host releases are unavailable."
+}
