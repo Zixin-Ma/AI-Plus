@@ -1,0 +1,43 @@
+{
+  "version": "V15",
+  "production": {
+    "A": "V14",
+    "B": "V14",
+    "C": "V5 training, planner, eligibility, history review and inference with exact computation reuse"
+  },
+  "selection_basis": "Maintain the complete V5 C control path and choose lossless compute changes. The new public low-floor treatments must not trade a small benefit on one scenario for loss in feedback, held-condition or alternating replay.",
+  "c_screening": {
+    "candidate_routes": [
+      "static RUL bands",
+      "denser V5 mixing grid",
+      "both bands and grid",
+      "signed tail ranking"
+    ],
+    "planner_routes": [
+      "full-strength opening",
+      "half-rate retries",
+      "continue after two same-stage holds",
+      "V5 carry enabled",
+      "V5 carry after two same-stage holds"
+    ],
+    "accepted_quality_changes": [],
+    "lossless_computation": [
+      "reuse batch ordinal and residual activations",
+      "reuse calibration baseline NASA penalties and Adam bias factors",
+      "skip unavailable offsets and reuse each shifted probe"
+    ]
+  },
+  "decision_after_dev_and_before_confirmation": true,
+  "confirmation_seeds": [
+    1501,
+    1502,
+    1503,
+    1504,
+    1505,
+    1506,
+    1507,
+    1508
+  ],
+  "model": "Qwen/Qwen3.8-27B",
+  "sdk": "1.0.4"
+}
