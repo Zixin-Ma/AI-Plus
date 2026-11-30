@@ -30,13 +30,11 @@ ENTERPRISE = HERE.parent
 ROOT = ENTERPRISE.parent
 V5 = ENTERPRISE / "V5"
 WORK = ENTERPRISE / "work/v5"
-OUT = WORK / "defense"
-REPORT = "企业赛V5答辩报告"
+OUT = WORK / "defense/v5-detail"
+REPORT = "企业赛V5技术详解"
 SCRIPT = "企业赛V5讲稿与问答"
 IMAGE_HASH = "66cc7901d2f322e2035804f62910cb4e2c05905a45aa421374125883ed72aeb1"
 PUBLIC_ARCHIVE = WORK / "delivery/公开实验证据.zip"
-HISTORY = ("校赛 V2 → 企业 V1", "企业 V1 → V2", "企业 V2 → V3", "企业 V3 → V4", "企业 V4 → V5")
-HISTORY_VALUES = [[-15.566, -6.970], [-7.389, -.879], [-10.893, -2.059], [-2.848, -2.788], [-1.531, -.630]]
 GAS = {
     "V4": [32.20, 7.15],
     "概率 PCA": [21.57, 10.58],
@@ -58,15 +56,14 @@ RED = "#AB493A"
 FONT = "Noto Sans CJK SC"
 
 OUTPUT_NAMES = {
-    "history": "图1_逐代公开配对",
-    "loop": "图2_自主更新与部署",
-    "gas": "图3_气体机制筛选",
-    "bearing": "图4_FEMTO整机配对",
-    "correction": "图5_发动机部署限幅",
-    "matrix": "图6_最低收益变化",
-    "platform": "图7_C逐轮公开验证",
-    "stages": "图8_正式阶段收益",
-    "cold": "图9_SDK冷启动",
+    "loop": "图1_自主更新与部署",
+    "gas": "图2_气体机制筛选",
+    "bearing": "图3_FEMTO整机配对",
+    "correction": "图4_发动机部署限幅",
+    "matrix": "图5_最低收益变化",
+    "platform": "图6_C逐轮公开验证",
+    "stages": "图7_正式阶段收益",
+    "cold": "图8_SDK冷启动",
 }
 
 
@@ -161,8 +158,6 @@ def evidence():
             require(len(values) == 7, f"Missing cold-start repeats: {task}/{condition}")
             cold_medians[task][condition] = median(values)
     return {
-        "history": {"comparisons": dict(zip(HISTORY, HISTORY_VALUES)),
-                    "source": "历次评测汇总与V5正式评测建议.md；逐批训练配对、各流最低收益均值（%）"},
         "gas": {"points": GAS, "source": "V5/气体实验.md；最大回撤（百分点）、各流最低收益均值（%）"},
         "bearing": {"rmse": {name: [row[k]["rmse"] for k in ("baseline", "endpoints")]
                             for name, row in folds.items()}, "source": "bearing/folds.json"},
@@ -269,7 +264,6 @@ def charts(data, dest):
     style_charts()
     dest.mkdir()
     figures = {
-        "history": paired(data["history"]["comparisons"], "各流最低收益均值（%）", height=2.04),
         "loop": loop_figure(),
         "bearing": paired(data["bearing"]["rmse"], "留出整机 RMSE（分钟）", show_delta=True, height=2.50),
     }
@@ -400,7 +394,8 @@ def rich(paragraph, line, bold=False):
 def doc_table(doc, rows):
     n = len(rows[0])
     fractions = {2: (.33,.67), 3: (.24,.39,.37), 4: (.46,.19,.19,.16),
-                 5: (.41,.1475,.1475,.1475,.1475)}[n]
+                 5: (.41,.1475,.1475,.1475,.1475),
+                 7: (.18,.133,.133,.133,.133,.133,.155)}[n]
     table = doc.add_table(rows=0, cols=n)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
@@ -427,7 +422,7 @@ def doc_table(doc, rows):
     space.paragraph_format.line_spacing = Pt(3)
 
 
-def write_document(source, target, figures=None):
+def write_document(source, target, figures=None, figure_names=OUTPUT_NAMES, header_text=None):
     from docx.enum.style import WD_STYLE_TYPE
     doc = Document()
     section = doc.sections[0]
@@ -462,7 +457,8 @@ def write_document(source, target, figures=None):
     for name in ("Header", "Footer"):
         set_font(styles[name], 8.5, GRAY)
     header = section.header.paragraphs[0]
-    header.text = "McCarthy  /  企业赛 V5技术答辩" if figures is not None else "McCarthy  /  企业赛 V5现场答辩"
+    header.text = header_text or ("McCarthy  /  企业赛 V5 技术详解" if figures is not None
+                                  else "McCarthy  /  企业赛 V5 现场答辩")
     footer = section.footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     footer.add_run("企业赛 V5  /  ")
@@ -495,10 +491,10 @@ def write_document(source, target, figures=None):
             picture.paragraph_format.keep_with_next = True
             picture.paragraph_format.space_after = Pt(1)
             picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            picture.add_run().add_picture(str(figures / (OUTPUT_NAMES[key] + ".png")), width=Cm(17.3))
+            picture.add_run().add_picture(str(figures / (figure_names[key] + ".png")), width=Cm(17.3))
         else:
             style = ("Caption" if re.match(r"图 \d+　",line) else "Quote" if line.startswith("> ")
-                     else "Subtitle" if line.startswith("企业赛 V5 技术答辩报告") else "Normal")
+                     else "Subtitle" if line.startswith(("企业赛 V5 答辩材料", "北京交通大学 McCarthy 队")) else "Normal")
             rich(doc.add_paragraph(style=style), line.removeprefix("> "))
     if table_rows:
         doc_table(doc, table_rows)
@@ -585,7 +581,7 @@ def check_archive(path):
 
 def main():
     figure_data = evidence()
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="defense-build-", dir=WORK) as tmp:
         stage = Path(tmp)
         figures = stage / "图表"
@@ -607,17 +603,17 @@ def main():
                  stage/"V5公开实验证据.zip", stage/"V5平台评测证据.zip"]
         index = stage / "阅读说明.txt"
         index.write_text(
-            "企业赛 V5 答辩材料\n\n"
+            "企业赛 V5 技术详解包\n\n"
             "答辩报告提供 PDF 与可编辑 Word。讲稿与问答 PDF 按约八分钟准备。\n"
             "完整源码包括生产 V5、V1–V4 对照及校赛准备依赖。证据 ZIP 分为公开回放与平台回执两个文件。\n"
             "图表为可直接用于答辩展示的 PNG，底层数据位于公开证据的 答辩图表数据.json。\n"
-            "冻结镜像位于服务器 企业赛/work/v5/delivery/harness.tar，独立保存。\n"
+            "历次迭代过程见单独的演进答辩包。\n冻结镜像位于服务器 企业赛/work/v5/delivery/harness.tar，独立保存。\n"
             f"镜像 SHA-256 {IMAGE_HASH}\n", encoding="utf-8")
         files.append(index)
         checksums = stage / "SHA256SUMS.txt"
         all_files = [*files, *sorted(figures.glob("*.png"))]
         checksums.write_text("".join(f"{sha(p)}  {p.relative_to(stage)}\n" for p in all_files), encoding="utf-8")
-        package = stage / "企业赛V5答辩资料.zip"
+        package = stage / "企业赛V5技术详解包.zip"
         with ZipFile(package, "w", ZIP_DEFLATED, compresslevel=7) as archive:
             for path in [*all_files, checksums]:
                 archive.write(path, path.relative_to(stage))
