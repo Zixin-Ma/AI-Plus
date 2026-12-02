@@ -1,0 +1,105 @@
+// Seconds from the beginning of each scene, taken from the narration timing.
+export const BEATS = [
+  {
+    "switch": 1.24,
+    "sensor": 2.2,
+    "judge": 7.4,
+    "learn": 8.28,
+    "publish": 10.6
+  },
+  {
+    "released": 2.24,
+    "two": 3.76,
+    "fixed": 5.44,
+    "current": 8.64,
+    "split": 12.24,
+    "gas": 13.44,
+    "bearing": 14.48,
+    "engine": 15.6,
+    "weak": 17.72,
+    "summary": 20.68
+  },
+  {
+    "llm": 0.08,
+    "abstract": 1.6,
+    "action": 3.04,
+    "reuse": 4.56,
+    "refit": 6.0,
+    "base": 7.68,
+    "rate": 9.2,
+    "half": 10.56,
+    "full": 11.12,
+    "training": 11.84,
+    "ckpt": 13.36,
+    "again": 14.977,
+    "candidate": 17.697,
+    "test": 18.817
+  },
+  {
+    "raw": 1.92,
+    "dyn": 4.24,
+    "six": 8.8,
+    "agree": 10.72,
+    "weight": 12.32,
+    "conflict": 13.76,
+    "lower": 14.8,
+    "drift": 17.076
+  },
+  {
+    "record": 2.0,
+    "end": 2.72,
+    "failed": 4.16,
+    "count": 6.48,
+    "low": 10.587,
+    "zero": 12.107,
+    "axes": 13.547,
+    "finger": 16.427,
+    "enable": 18.667
+  },
+  {
+    "risk": 1.68,
+    "late": 3.12,
+    "advise": 5.36,
+    "twenty": 6.08,
+    "deploy": 7.04,
+    "ten": 8.32,
+    "mix": 9.04,
+    "raw": 10.88,
+    "actual": 12.0,
+    "tails": 13.84,
+    "next": 16.179,
+    "finger": 20.499,
+    "different": 21.379,
+    "same": 23.699,
+    "cal": 25.059
+  },
+  {
+    "pair": 1.44,
+    "same": 3.44,
+    "overall": 5.28,
+    "worst": 6.24,
+    "round3": 8.0,
+    "fall": 8.64,
+    "accept": 10.48,
+    "round4": 11.36,
+    "suggest": 12.4,
+    "deny": 14.64,
+    "keep": 16.24,
+    "log": 19.778,
+    "next": 20.498
+  },
+  {
+    "fixed": 0.08,
+    "budget": 1.52,
+    "only": 2.88,
+    "floor": 5.68,
+    "before": 6.96,
+    "to": 8.0,
+    "after": 8.48,
+    "system": 10.08,
+    "calls": 12.48,
+    "model": 13.92,
+    "cost": 15.36,
+    "half": 16.48
+  }
+];
