@@ -3,7 +3,10 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio index.jsx",
-    "render": "remotion render index.jsx IndustrialModel"
+    "render": "remotion render index.jsx IndustrialModel",
+    "render:story": "remotion render 发动机主线/index.jsx EngineStory --public-dir ../../work/v5/defense/engine-story/media",
+    "render:evidence": "remotion render 技术路线实证/index.jsx EvidenceFilm --public-dir ../../work/v5/defense/method-evidence/media",
+    "render:route": "remotion render 技术路线正式版/index.jsx MethodRoute --public-dir ../../work/v5/defense/method-route-review/media"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",
